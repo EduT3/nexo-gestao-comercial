@@ -1,114 +1,130 @@
-# NEXO — Gestão Comercial
+<img src="https://github.com/EduT3/nexo-gestao-comercial/raw/v1.0.15/public/nexo-icon.png" width="64" alt="Logo do NEXO">
 
-Aplicativo local para a operação diária da **Adega JG** e do **Depósito JG**. O NEXO funciona no Windows sem internet, servidor, Node.js, Docker ou banco instalado pelo usuário. Cada empresa mantém seus próprios cadastros e movimentos.
+# NEXO Balcão
 
-## Baixar o programa para Windows
+**Vendas, estoque, caixa e contas no mesmo lugar.** Feito para lojas que precisam operar no Windows mesmo sem internet. Os dados do balcão ficam no computador da loja.
 
-[**Baixar NEXO-Windows-v1.0.2.zip**](https://github.com/EduT3/nexo-gestao-comercial/releases/download/v1.0.2/NEXO-Windows-v1.0.2.zip) — programa completo, sem fontes de desenvolvimento nem dados de teste. Extraia todos os arquivos e abra **NEXO.exe**.
+**[⬇️ Baixar para Windows](https://github.com/EduT3/nexo-gestao-comercial/releases/tag/v1.0.15)** · **[▶ Ver demonstração](https://nexo-gestao-comercial.vercel.app)** · **[❔ Tirar dúvidas](#perguntas-frequentes)**
 
-## Abrir o aplicativo
+> [!NOTE]
+> A versão pública é a **1.0.15**. A **1.0.17** ainda não está liberada para atualização automática. A demonstração web usa dados fictícios e não permite gravações.
 
-1. Mantenha juntos todos os arquivos da pasta `NEXO-Windows-*`.
-2. Abra `NEXO.exe`.
-3. No primeiro acesso, crie a senha do administrador.
-4. Escolha a empresa em operação, sempre mostrada no topo da tela.
+## Por onde quer começar?
 
-Os dados ficam em `%LOCALAPPDATA%\NEXO\nexo.sqlite`, fora da pasta do programa e fora do OneDrive. Fechar ou atualizar o aplicativo não remove essa base.
+| Quero… | Caminho |
+| :--- | :--- |
+| Instalar e abrir minha loja | [Primeiros passos](#primeiros-passos) |
+| Ver como é vender ou fechar o caixa | [Tour do balcão](#tour-do-balcão) |
+| Atualizar sem perder os dados | [Atualizar e fazer backup](#atualizar-e-fazer-backup) |
+| Ver as mudanças da próxima versão | [Prévia da 1.0.17](#prévia-da-1017) |
 
-## Recursos entregues
+## Primeiros passos
 
-- produtos, categorias, clientes e fornecedores;
-- compras com entrada de estoque e conta a pagar;
-- saldo e histórico de movimentações de estoque;
-- abertura, movimentação e fechamento de caixa;
-- venda com desconto, dinheiro, Pix, débito e crédito;
-- baixa de estoque e lançamentos financeiros na mesma gravação da venda;
-- cancelamentos e estornos com histórico preservado;
-- contas a pagar e receber;
-- resumo diário de vendas, estoque e financeiro;
-- administrador e operador com permissões verificadas na camada local;
-- importação de produtos por Excel, com modelo, prévia e confirmação;
-- exportação de produtos, estoque, vendas e financeiro para Excel;
-- backup consistente e restauração validada.
+1. Abra a [release pública 1.0.15](https://github.com/EduT3/nexo-gestao-comercial/releases/tag/v1.0.15) e, em **Assets**, baixe `NEXO-Setup-1.0.15.exe`.
+2. Execute o instalador no Windows x64 e abra **NEXO**. Você não precisa instalar Node.js, Docker nem um banco de dados.
+3. No primeiro acesso, informe o nome da loja e o do responsável. Para começar a vender, cadastre um produto e abra o caixa.
+4. Se travar em alguma etapa, abra **Ajuda e tutorial** dentro do NEXO.
 
-## Backup e restauração
+O instalador público não tem assinatura digital. Se o Windows mostrar um aviso, confira se o arquivo veio da release oficial. Não desative as proteções do Windows.
 
-Use **Gerar backup** e guarde uma cópia em outro dispositivo. A tela informa a data do último backup. Para restaurar, selecione um backup válido e confirme a operação; o NEXO salva automaticamente uma cópia do estado anterior. Exportação Excel serve para consulta e não substitui o backup.
+## Tour do balcão
 
-## Atualizar o NEXO
+Abra uma situação para ver como ela funciona:
 
-1. Gere um backup e feche o NEXO.
-2. Extraia a nova pasta do programa.
-3. Abra o `NEXO.exe` da nova pasta.
-4. Não apague nem mova `%LOCALAPPDATA%\NEXO`.
+<details>
+<summary>🧾 Quero registrar uma venda</summary>
 
-A atualização aplica as mudanças de estrutura automaticamente e preserva os registros. Não copie o arquivo SQLite enquanto o NEXO estiver aberto; use o botão de backup.
+Em **Vender**, busque o produto, informe a quantidade e escolha dinheiro, Pix, débito ou crédito. Confira o total antes de concluir. O NEXO atualiza o estoque e registra a venda no histórico.
 
-## Planilhas Excel
+![Frente de vendas com busca de produto, itens e formas de pagamento](https://github.com/EduT3/nexo-gestao-comercial/raw/v1.0.15/docs/assets/windows/vendas.png)
 
-Baixe o modelo dentro do aplicativo. A importação aceita até 1.000 linhas e 5 MB, mostra erros e duplicidades antes da gravação e só altera o cadastro após confirmação explícita. A exportação cria oito abas de consulta e não depende do Microsoft Excel instalado.
+</details>
 
-## Prévia visual web
+<details>
+<summary>📦 Quero saber o que ainda tenho em estoque</summary>
 
-[Abrir a demonstração do NEXO](https://nexo-gestao-comercial.vercel.app). Compras, caixa, histórico de vendas e financeiro acompanham a interface do aplicativo Windows, com dados fictícios e gravações bloqueadas.
+Consulte o saldo e o histórico em **Estoque**. Ao receber uma compra, confira os itens e as quantidades antes de confirmar a entrada. Você também pode importar produtos de uma planilha pelo modelo do app.
 
-`npm.cmd run build:preview` compila uma demonstração navegável com dados fictícios. Ela não acessa a base local e bloqueia alterações com uma mensagem clara. A prévia permite acompanhar a aparência; o produto operacional é o executável Windows.
+![Tela de estoque e ações de movimentação](https://github.com/EduT3/nexo-gestao-comercial/raw/v1.0.15/docs/assets/windows/estoque.png)
 
-## Limitações conhecidas da V1
+</details>
 
-- uma instalação atende um computador, sem sincronização em rede ou nuvem;
-- não há emissão fiscal, integração bancária, e-commerce, delivery, CRM ou BI avançado;
-- o pacote ainda não possui assinatura digital nem instalador tradicional;
-- a senha local não possui recuperação automática; mantenha o backup protegido.
+<details>
+<summary>💵 Quero conferir se a gaveta bate com o caixa</summary>
 
-## Desenvolvimento e validação
+**Exemplo fictício:** você abriu com R$ 50, vendeu R$ 80 em dinheiro e R$ 120 no Pix e retirou R$ 30 da gaveta. Quanto deve haver em espécie?
 
-O ambiente de desenvolvimento usa Node.js 24. O usuário do programa empacotado não precisa instalá-lo.
+<details>
+<summary>Ver a resposta</summary>
 
-```powershell
-npm.cmd ci
-npm.cmd run build:local
-npm.cmd test
-npm.cmd run package:local
-```
+**R$ 100 em espécie**: R$ 50 de abertura + R$ 80 das vendas em dinheiro − R$ 30 de sangria. Os R$ 120 do Pix entram nas vendas, mas não na gaveta.
 
-Os testes usam diretórios temporários e nunca devem apontar para a base real. Evidências e pendências ficam em [docs/STATUS.md](docs/STATUS.md); decisões técnicas em [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).
+</details>
+
+</details>
+
+<details>
+<summary>📅 Quero organizar contas a pagar e a receber</summary>
+
+Use **Contas** para consultar vencimentos e valores em aberto. Registre a baixa quando pagar ou receber e use os filtros para reencontrar os lançamentos.
+
+</details>
+
+## Atualizar e fazer backup
+
+> [!TIP]
+> Antes de atualizar ou trocar de computador, use **Gerar backup** e guarde uma cópia em outro dispositivo. Exportar Excel **não** substitui o backup.
+
+- **Atualizar o NEXO instalado:** abra **Configurações → Verificar atualização**. Ao instalar uma atualização, encerre as operações em andamento.
+- **Trocar de computador:** gere o backup no NEXO antigo e restaure-o no programa novo. Se usa o Guard, preserve também o arquivo `guard.json` e guarde a chave de recuperação separadamente. [Como funciona o NEXO Guard](https://github.com/EduT3/nexo-gestao-comercial/blob/v1.0.15/docs/NEXO-GUARD.md).
+- **Onde ficam os dados:** o banco da instalação padrão fica em `%LOCALAPPDATA%\NEXO\nexo.sqlite`, separado dos arquivos do programa. Não apague essa pasta para atualizar.
+
+## Perguntas frequentes
+
+<details>
+<summary>Preciso de internet? Posso usar em dois computadores?</summary>
+
+A operação normal funciona offline. Baixar e consultar atualizações precisa de internet. Instalações em computadores diferentes não sincronizam os dados entre si.
+
+</details>
+
+<details>
+<summary>O NEXO emite nota fiscal ou concilia o banco?</summary>
+
+Não. O NEXO organiza vendas e rotinas internas do balcão, mas não substitui um emissor fiscal nem integra a conta bancária.
+
+</details>
+
+<details>
+<summary>Por que o NEXO pede PIN?</summary>
+
+O **NEXO Guard** é opcional. Quando ativo, pede PIN nas ações que o responsável escolheu proteger. Se esquecer o PIN, use a chave de recuperação. O Guard não substitui a proteção da sua conta do Windows.
+
+</details>
+
+## Prévia da 1.0.17
+
+A candidata traz uma nova tela **Início**, melhora a leitura de **Estoque, Caixa e Contas** e torna explícito quando pedir PIN para consultar informações protegidas em Contas. Ainda não é o download estável.
+
+<details>
+<summary>👀 Ver telas da próxima versão</summary>
+
+Capturas do aplicativo Windows com dados fictícios.
+
+![Contas com o resumo do dia e o acumulado separados](https://github.com/EduT3/nexo-gestao-comercial/raw/release/nexo-1.0.17/docs/assets/windows/contas-r2.png)
 
 
-## Ajuda e tutorial integrado
+</details>
 
-Use **Ajuda e tutorial** em qualquer tela. O guia em português explica os fluxos disponíveis para seu perfil sem criar registros nem executar operações. **Ver esta tela** navega para o módulo; **Ajuda desta tela** escolhe a orientação correspondente.
+[Homologação da candidata no Windows 11](https://github.com/EduT3/nexo-gestao-comercial/blob/release/nexo-1.0.17/docs/WINDOWS-1.0.17-RC.md) · [Todas as versões](https://github.com/EduT3/nexo-gestao-comercial/releases)
 
-Você pode **Pular tutorial**, **Fechar tutorial** (ou Esc), **Desativar tutorial**, **Retomar tutorial**, **Reativar tutorial** e **Reiniciar tutorial**. A escolha e a etapa são guardadas por usuário e empresa. No Windows ficam em `%LOCALAPPDATA%\NEXO\tutorial-preferences`, separadas do banco comercial e preservadas ao abrir outra pasta do programa. A prévia fictícia guarda sua própria preferência no navegador.
+<details>
+<summary>🛠️ Documentação técnica e desenvolvimento</summary>
 
-O procedimento de empacotamento e as validações desta integração estão descritos em [Integração local — 15/10/2026](docs/INTEGRATION-2026-10-15.md). Mantenha todos os arquivos do pacote juntos, faça seu backup habitual e feche a versão anterior antes de abrir outro executável. Os atalhos e a instalação existente não foram substituídos.
+- [Compatibilidade Windows](https://github.com/EduT3/nexo-gestao-comercial/blob/v1.0.15/docs/WINDOWS-COMPATIBILITY.md)
+- [Arquitetura](https://github.com/EduT3/nexo-gestao-comercial/blob/v1.0.15/docs/ARCHITECTURE.md)
+- [Histórico e estado do projeto](docs/STATUS.md)
 
-Durante uma operação Excel, aguarde antes de trocar de empresa, sair ou usar backup/restauração. Selecionar outra planilha descarta a prévia anterior mesmo quando o seletor é cancelado. Rascunhos de produto e prévias Excel não atravessam empresas.
+Use Node.js 24 para desenvolver o aplicativo. Confira os comandos do `package.json` da versão que estiver usando e rode testes com dados fictícios, nunca com o banco da loja.
 
-Detalhes de uso, persistência, testes e limites em [Tutorial integrado — 13/10/2026](docs/TUTORIAL-2026-10-13.md).
-
-
-## Recuperação e histórico — atualização de 18/10/2026
-
-Pacote da etapa de recuperação/histórico: artifacts/NEXO-Windows-1792340357595/NEXO.exe. A versão atual está indicada na seção seguinte. ZIP portátil: artifacts/NEXO-Windows-recuperacao-historico-2026-10-18.zip. Gere um backup, feche a versão anterior, extraia o ZIP e abra o novo executável. Preserve %LOCALAPPDATA%/NEXO.
-
-Se a base não abrir, a tela de recuperação permite tentar novamente, escolher uma cópia, abrir a pasta e guardar diagnóstico. A restauração exige a senha do responsável existente nessa cópia e sua confirmação; os arquivos anteriores são guardados. Essa rota exige backup que já contenha a senha local e não recupera senha esquecida.
-
-Em Vender, o Histórico de vendas mostra data, identificação e cliente, com busca, período, situação e páginas para todas as vendas. Detalhes permite conferir os itens e valores originais antes de cancelar. Evidências e limites em [Recuperação e histórico](docs/RECOVERY-HISTORY-2026-10-18.md).
-
-
-## Compras, caixa e financeiro — atualização de 18/10/2026
-
-Pacote atual: artifacts/NEXO-Windows-1792341909772/NEXO.exe. ZIP portátil: artifacts/NEXO-Windows-compras-caixa-financeiro-2026-10-18.zip.
-
-- Compras mostra subtotais e total antes de receber; Remover item corrige qualquer linha.
-- Vender informa a situação do caixa e quem o abriu. Ir ao caixa preserva o rascunho; é necessário um caixa do próprio operador para concluir.
-- Financeiro oferece Pagar, Receber e Resumo. As listas começam em aberto; use situação, vencimento e busca para consultar outras contas. Nova conta a receber abre o cadastro quando necessário.
-- Produto salvo e operações corrigidas apresentam retorno visível, sem prefixos internos da ponte.
-
-Para atualizar, gere um backup, feche a versão anterior, extraia a pasta nova e abra NEXO.exe. Preserve %LOCALAPPDATA%/NEXO. Evidências e limites em [Compras, caixa e financeiro](docs/PURCHASES-CASH-FINANCE-2026-10-18.md).
-
-
-## Revisão de manutenção
-
-[Revisão remota de 13/10](docs/REVIEW-2026-10-13.md) e [integração de 15/10](docs/INTEGRATION-2026-10-15.md) preservadas no histórico. As atualizações de 18/10 estão descritas acima e em STATUS.
+</details>
