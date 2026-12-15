@@ -1,0 +1,48 @@
+name: NEXO 1.0.18 - Windows release validation
+on:
+  push:
+    branches: [qa/nexo-1018-release]
+    paths: [.github/workflows/nexo-1018-release.yml, scripts/qa-release-1018.cjs]
+permissions: {}
+jobs:
+  recover:
+    runs-on: windows-2025
+    timeout-minutes: 20
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38
+        with:
+          node-version: '24'
+      - name: Verify exact release inputs
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+          NEXO_NEXT_BUILD: NEXO-7A31DBFCAF8E12DF
+          NEXO_NEXT_SHA: 23121b9cac6fb86385f25a5b4eaff12ee1e253fcb90e0834f5d24019aac1a930
+        run: |
+          $ErrorActionPreference='Stop'
+          $root=Join-Path $env:RUNNER_TEMP 'nexo-1018-release'
+          New-Item -ItemType Directory -Path $root | Out-Null
+          "NEXO_QA_ROOT=$root" >> $env:GITHUB_ENV
+          "NEXO_NEXT_BUILD=$env:NEXO_NEXT_BUILD" >> $env:GITHUB_ENV
+          "NEXO_NEXT_SHA=$env:NEXO_NEXT_SHA" >> $env:GITHUB_ENV
+          $manifest=gh api 'repos/EduT3/nexo-gestao-comercial/releases/483891295' | ConvertFrom-Json
+          if($LASTEXITCODE -or !$manifest.draft -or $manifest.tag_name -ne 'v1.0.18' -or $manifest.target_commitish -ne 'cd188efe4b5b07df057292a7c80c321c4d597382'){throw 'Draft mismatch'}
+          $hashes=@{'NEXO-Setup-1.0.18.exe'='23121b9cac6fb86385f25a5b4eaff12ee1e253fcb90e0834f5d24019aac1a930';'NEXO-Setup-1.0.18.exe.blockmap'='01a4a1bb0fe55d751fde4d31b6fe6e1107b900dc2a994ee22d16d27e308ad580';'latest.yml'='fe0ca0e27bb612ab5fe9e4f30944c87fb0098128bd57d320ab9715f923a58f19'}
+          foreach($file in $hashes.Keys){
+            $asset=$manifest.assets | Where-Object name -CEQ $file
+            if(!$asset -or $asset.digest -ine ('sha256:'+$hashes[$file])){throw "Draft metadata mismatch: $file"}
+            $url="https://api.github.com/repos/EduT3/nexo-gestao-comercial/releases/assets/$($asset.id)"
+            Invoke-WebRequest -Uri $url -Headers @{Authorization="Bearer $env:GH_TOKEN";Accept='application/octet-stream';'X-GitHub-Api-Version'='2022-11-28'} -OutFile (Join-Path $root $file)
+            if((Get-FileHash -LiteralPath (Join-Path $root $file)).Hash -ine $hashes[$file]){throw "Asset hash mismatch: $file"}
+          }
+          Invoke-WebRequest 'https://github.com/EduT3/nexo-gestao-comercial/releases/download/v1.0.17/NEXO-Setup-1.0.17.exe' -OutFile (Join-Path $root '1.0.17.exe')
+          if((Get-FileHash -LiteralPath (Join-Path $root '1.0.17.exe')).Hash -ne 'D490FEF9C5490ECB6EA8A8DFCDD1DE6D5FF30531647059559132987ADE2A770D'){throw 'Public baseline hash mismatch'}
+          Get-CimInstance Win32_OperatingSystem | Select-Object Caption,Version,BuildNumber
+      - run: npm ci
+      - name: Exercise actual updater and interruption recovery
+        run: node scripts/qa-release-1018.cjs
