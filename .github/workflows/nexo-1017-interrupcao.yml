@@ -1,0 +1,42 @@
+name: NEXO 1.0.17 - interrupted installer
+on:
+  push:
+    branches: [qa/nexo-1017-nsis-interrupcao]
+    paths: [.github/workflows/nexo-1017-interrupcao.yml, scripts/qa-interromper-nsis-1017.cjs]
+permissions: {}
+jobs:
+  recover:
+    runs-on: windows-2025
+    timeout-minutes: 15
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38
+        with:
+          node-version: '24'
+      - name: Download exact draft installer and public baseline
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          $ErrorActionPreference='Stop'
+          $root=Join-Path $env:RUNNER_TEMP 'nexo-1017-interrupt'
+          New-Item -ItemType Directory -Path $root | Out-Null
+          "NEXO_QA_ROOT=$root" >> $env:GITHUB_ENV
+          $manifest=gh api 'repos/EduT3/nexo-gestao-comercial/releases/483262934' | ConvertFrom-Json
+          if ($LASTEXITCODE -ne 0 -or !$manifest.draft -or $manifest.tag_name -ne 'v1.0.17') { throw 'Expected draft is not accessible' }
+          $asset=$manifest.assets | Where-Object name -CEQ 'NEXO-Setup-1.0.17.exe'
+          $currentHash='D490FEF9C5490ECB6EA8A8DFCDD1DE6D5FF30531647059559132987ADE2A770D'
+          if (!$asset -or $asset.size -ne 124298685 -or $asset.digest -ine ("sha256:"+$currentHash)) { throw 'Draft metadata mismatch' }
+          $url="https://api.github.com/repos/EduT3/nexo-gestao-comercial/releases/assets/$($asset.id)"
+          Invoke-WebRequest -Uri $url -Headers @{Authorization="Bearer $env:GH_TOKEN"; Accept='application/octet-stream'; 'X-GitHub-Api-Version'='2022-11-28'} -OutFile (Join-Path $root '1.0.17.exe')
+          Invoke-WebRequest -Uri 'https://github.com/EduT3/nexo-gestao-comercial/releases/download/v1.0.15/NEXO-Setup-1.0.15.exe' -OutFile (Join-Path $root '1.0.15.exe')
+          if ((Get-FileHash -LiteralPath (Join-Path $root '1.0.17.exe')).Hash -ne $currentHash) { throw 'Draft digest mismatch' }
+          if ((Get-FileHash -LiteralPath (Join-Path $root '1.0.15.exe')).Hash -ne '3E639EF1506CB5C8DFC5279E8BFEA6B4C0525CF7C45C36FC13B920EB3EF52E18') { throw 'Public baseline digest mismatch' }
+          Get-CimInstance Win32_OperatingSystem | Select-Object Caption,Version,BuildNumber
+      - run: npm ci
+      - name: Interrupt only the disposable NSIS child and verify recovery
+        run: node scripts/qa-interromper-nsis-1017.cjs
