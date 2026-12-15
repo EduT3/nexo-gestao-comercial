@@ -15,6 +15,10 @@ Windows 11 Pro 26H2, x64, build 26300.10251. Somente dados fictícios. Pacote NS
 - **Retorno real à 1.0.15:** após reinstalação via NSIS, a versão antiga abriu a cópia fictícia pré-atualização e confirmou os mesmos registros.
 - **Achado de bancada:** o instalador seguiu uma localização temporária registrada por um teste anterior, mesmo depois de remover a entrada de desinstalação. A instalação limpa passou após retirar também a entrada de localização. A correção foi do estado local; o código do instalador não mudou.
 
-O teste de perda de download não equivale a interromper o NSIS enquanto ele remove arquivos antigos; essa interrupção não foi provocada no Windows de uso diário. O feed local não valida a entrega do pacote pelo GitHub.
+## Recuperação e publicação
+
+O [teste complementar no GitHub Actions](https://github.com/EduT3/nexo-gestao-comercial/actions/runs/49577877777) interrompeu o NSIS enquanto o manifesto da versão anterior era removido ou substituído. O banco e o Guard fictícios permaneceram idênticos byte a byte. A reinstalação no mesmo caminho, o registro e a abertura do app passaram sem limpeza manual. O teste rodou em Windows Server 2025; não foi provocado no Windows 11 de uso diário.
+
+A [1.0.17 foi publicada como versão estável](https://github.com/EduT3/nexo-gestao-comercial/releases/tag/v1.0.17). O manifesto público `latest.yml` foi verificado e corresponde ao pacote homologado.
 
 Veja a versão pública e os arquivos na [página de releases](https://github.com/EduT3/nexo-gestao-comercial/releases).
