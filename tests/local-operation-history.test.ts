@@ -42,7 +42,7 @@ it('persistência e reabertura preservam registros antigos e consulta ativa, sem
 
 it('movimentos do caixa aberto usam páginas limitadas, estáveis e independentes do saldo',()=>fixture(async(db,f)=>{
  await db.transaction(async tx=>{
-  await tx.query("WITH RECURSIVE seq(i) AS (SELECT 1 UNION ALL SELECT i+1 FROM seq WHERE i<125) INSERT INTO local_cash_movements(id,company_id,session_id,actor_id,amount_cents,reason,operation_id,created_at) SELECT 'extra-'||printf('%03d',i),?,?,?,1,'SUPPLY','extra-op-'||i,'2029-01-01T00:00:00Z' FROM seq",[f.company,f.sessions[100],f.owner.id]);
+  await tx.query("WITH RECURSIVE seq(i) AS (SELECT 1 UNION ALL SELECT i+1 FROM seq WHERE i<125) INSERT INTO local_cash_movements(id,company_id,session_id,actor_id,amount_cents,reason,operation_id,created_at) SELECT 'extra-'||printf('%03d',i),?,?,?,1,'SUPPLY','extra-op-'||i,'2029-01-01T00:00:00Z' FROM seq",[f.company,f.sessions[100]!,f.owner.id]);
  });
  const pages=await Promise.all([0,1,2,900].map(page=>getLocalActiveCash(db,f.owner.id,f.company,page)));
  expect(pages.map(p=>p?.movementPage)).toEqual([0,1,2,2]);
