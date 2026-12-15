@@ -102,7 +102,10 @@ async function main(){
  // Shell-safe helper; the program is in the verified disposable target only.
  // Do not pass /D to the uninstaller, and let NSIS resolve its existing location.
  execFileSync(uninst,['/S','/currentuser'],{env,windowsHide:true,timeout:120000,stdio:'inherit'});
- assert(!fs.existsSync(p.join(target,'NEXO.exe')));
+ // NSIS may hand off to a temporary child and exit before removal is complete.
+ await expect.poll(()=>fs.existsSync(p.join(target,'NEXO.exe')),{timeout:45000}).toBe(false);
+ assert.equal(digest(guard),guardSaved);testDb();
+ log('PASS desinstalador concluiu e preservou banco e Guard ficticios');
  install(baseline);assert.equal(build(),oldId);await appTest('1.0.17',false);testDb();
  const before=[digest(db),digest(guard)];
  log('PASS 1.0.17 instalada, dados ficticios integros antes da substituicao');
