@@ -2,7 +2,7 @@
 
 Vendas, estoque, caixa e contas em um aplicativo Windows. A operação do balcão funciona offline e os dados ficam no computador da loja.
 
-[Baixar a versão pública 1.0.15](https://github.com/EduT3/nexo-gestao-comercial/releases/tag/v1.0.15) · [Demonstração web somente leitura](https://nexo-gestao-comercial.vercel.app) · [Compatibilidade Windows](docs/WINDOWS-COMPATIBILITY.md) · [Evidências da candidata 1.0.17](docs/WINDOWS-1.0.17-RC.md) · [Evidências da candidata 1.0.17](docs/WINDOWS-1.0.17-RC.md)
+[Baixar a versão pública 1.0.15](https://github.com/EduT3/nexo-gestao-comercial/releases/tag/v1.0.15) · [Demonstração web somente leitura](https://nexo-gestao-comercial.vercel.app) · [Compatibilidade Windows](docs/WINDOWS-COMPATIBILITY.md) · [Homologação Windows 11 da 1.0.17](docs/WINDOWS-1.0.17-RC.md)
 
 ## O que vem na próxima versão
 
@@ -39,7 +39,7 @@ A **1.0.17 é candidata**, não é a versão pública. A galeria usa uma loja fi
 3. O banco fica em `%LOCALAPPDATA%\NEXO\nexo.sqlite`, fora da pasta do programa.
 4. Use **Gerar backup** e preserve uma cópia fora deste computador. Se o Guard estiver ativo, preserve também `guard.json` e guarde a chave de recuperação em separado.
 
-A versão e o estado dos testes do instalador estão em [Compatibilidade Windows](docs/WINDOWS-COMPATIBILITY.md) · [Evidências da candidata 1.0.17](docs/WINDOWS-1.0.17-RC.md) · [Evidências da candidata 1.0.17](docs/WINDOWS-1.0.17-RC.md). O executável portátil, o instalador NSIS e a atualização dentro do aplicativo são caminhos distintos; aprovação em um não comprova os demais.
+A versão e o estado dos testes do instalador estão em [Compatibilidade Windows](docs/WINDOWS-COMPATIBILITY.md) · [Homologação Windows 11 da 1.0.17](docs/WINDOWS-1.0.17-RC.md). O executável portátil, o instalador NSIS e a atualização dentro do aplicativo são caminhos distintos; aprovação em um não comprova os demais.
 
 ### Limites do NEXO Guard
 

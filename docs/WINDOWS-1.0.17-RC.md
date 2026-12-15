@@ -1,20 +1,20 @@
-# NEXO Balcão 1.0.17 — candidata, não publicada
+# NEXO Balcão 1.0.17 — homologação no Windows 11
 
-## O que mudou
+## Mudanças
 
-Novo painel Início, Estoque com leitura e ações alinhadas, e novos resumos de Contas e Caixa. Consultas de Contas protegidas pelo Guard são abertas explicitamente com **Consultar com PIN**. A autorização de operações protegidas continua obrigatória.
+Painel Início com indicadores e prioridades; Estoque alinhado e mais legível; Contas e Caixa com resumos por período. Em Contas, o PIN de leitura aparece ao escolher **Consultar com PIN**, e não ao entrar na aba. O Guard continua protegendo as operações configuradas.
 
-## Evidências de 15 de dezembro de 2026
+## Testes de 15/12/2026
 
-- Windows 11 Pro 26H2, x64, build 26300.10251. Testes com base fictícia e contexto Chromium offline.
-- Instalador NSIS x64, build `NEXO-4E9D6E661A5A923A`, 124.298.685 bytes. Instalador, blockmap e `latest.yml` conferidos; candidato sem assinatura digital. Não usar o manifesto no canal público antes da homologação.
-- O aplicativo extraído do instalador passou no fluxo de vendas, estoque, contas, caixa, cancelamento e Guard. O teste 1.0.15 → 1.0.17 reutilizou base fictícia mantendo vendas, produto, caixa e Guard. Uma cópia pré-troca da base voltou a abrir com a 1.0.15. Isso valida compatibilidade da carga, **não** testa atualização pelo instalador.
-- A instalação limpa, a atualização NSIS no caminho padrão, a recuperação da interrupção e a validação do desinstalador continuam pendentes em Windows 11 descartável. Não usar o perfil principal para essa rodada.
+Windows 11 Pro 26H2, x64, build 26300.10251. Somente dados fictícios. Pacote NSIS x64 sem assinatura digital, build `NEXO-4E9D6E661A5A923A`, SHA-256 `D490FEF9C5490ECB6EA8A8DFCDD1DE6D5FF30531647059559132987ADE2A770D`.
 
-## Gate de publicação
+- **254 testes em 55 arquivos**, tipagem e build verificados no Node 24. Estoque, Caixa e Guard também exercitados no executável extraído do pacote exato.
+- **Instalação limpa 1.0.17:** NSIS validado no caminho padrão por usuário, incluindo atalhos, registro e primeiro acesso. A desinstalação removeu o aplicativo e preservou byte a byte o banco e o Guard fictícios.
+- **Atualização real 1.0.15 → 1.0.17:** o atualizador recebeu o pacote exato por um feed de teste local. Um download interrompido preservou a origem; a nova tentativa instalou a candidata e exibiu recibo de conclusão. Venda, estoque, caixa e Guard permaneceram íntegros.
+- **Caminho com espaços e acento:** a atualização completa também passou, com download interrompido e nova tentativa em cache limpo. O primeiro ensaio reaproveitou o download do teste anterior e, por isso, não exercitou a interrupção.
+- **Retorno real à 1.0.15:** após reinstalação via NSIS, a versão antiga abriu a cópia fictícia pré-atualização e confirmou os mesmos registros.
+- **Achado de bancada:** o instalador seguiu uma localização temporária registrada por um teste anterior, mesmo depois de remover a entrada de desinstalação. A instalação limpa passou após retirar também a entrada de localização. A correção foi do estado local; o código do instalador não mudou.
 
-1. Em uma VM Windows 11 de teste, registre build, conta padrão, snapshot e os hashes do instalador oficial 1.0.15 e da candidata 1.0.17.
-2. Em perfil limpo, instale 1.0.17 no caminho proposto, abra, confira atalhos e registro de desinstalação, e confirme que desinstalar não apaga a base fictícia.
-3. No snapshot de origem, instale 1.0.15, semeie venda/caixa/estoque e Guard fictícios e gere backup validado. Atualize pelo aplicativo usando feed isolado. Registre saída e log do NSIS, recibo, banco, Guard e versão em execução.
-4. Repita com caminho com espaços e acentos; teste interrupção só em snapshot. Para voltar à anterior, restaure também a base pré-migração e confirme sua abertura. Resolver ou explicar qualquer erro de remoção de arquivos antes de promover.
-5. Só publique a release e seu manifesto depois de conferir o instalador efetivamente testado e que o repositório aponta para o mesmo código.
+O teste de perda de download não equivale a interromper o NSIS enquanto ele remove arquivos antigos; essa interrupção não foi provocada no Windows de uso diário. O feed local não valida a entrega do pacote pelo GitHub.
+
+Veja a versão pública e os arquivos na [página de releases](https://github.com/EduT3/nexo-gestao-comercial/releases).
