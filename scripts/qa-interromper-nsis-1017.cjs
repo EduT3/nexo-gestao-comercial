@@ -19,8 +19,10 @@ assert.equal(digest(baseline),'3e639ef1506cb5c8dfc5279e8bfea6b4c0525cf7c45c36fc1
 assert.equal(digest(candidate),'d490fef9c5490ecb6ea8a8dfcdd1de6d5ff30531647059559132987ade2a770d');
 const log=(line)=>console.log(new Date().toISOString(),line);
 const build=()=>{try{return JSON.parse(fs.readFileSync(p.join(target,'resources/app/dist/build-info.json'))).id}catch{return null}};
+assert(!/\s/.test(root),'Executable staging directory must not contain spaces');
+// NSIS requires /D last and unquoted, even when the destination contains spaces.
 const args=['/S','/currentuser','/D='+target];
-function install(file){execFileSync(file,args,{env,windowsHide:true,timeout:120000,stdio:'inherit'});}
+function install(file){execFileSync(file,args,{env,windowsHide:true,windowsVerbatimArguments:true,timeout:120000,stdio:'inherit'});}
 function testDb(){
  const d=new DatabaseSync(db,{readOnly:true});
  try{assert.equal(d.prepare('PRAGMA integrity_check').get().integrity_check,'ok');assert.deepEqual(d.prepare('PRAGMA foreign_key_check').all(),[]);assert.equal(d.prepare('PRAGMA user_version').get().user_version,12);assert.equal(d.prepare('SELECT count(*) AS n FROM local_sales').get().n,1);}finally{d.close();}
@@ -61,7 +63,7 @@ async function main(){
  install(baseline);assert.equal(build(),oldId);await appTest('1.0.15',true);testDb();
  const before=[digest(db),digest(guard)];
  log('PASS 1.0.15 instalada, dados ficticios integros antes da substituicao');
- const installer=spawn(candidate,['--updated',...args],{env,windowsHide:true,stdio:'ignore'});
+ const installer=spawn(candidate,['--updated',...args],{env,windowsHide:true,windowsVerbatimArguments:true,stdio:'ignore'});
  const done=new Promise((ok,bad)=>{installer.once('error',bad);installer.once('exit',(code,signal)=>ok({code,signal}));});
  const end=Date.now()+60000;let observation;
  try{
@@ -79,7 +81,7 @@ async function main(){
  testDb();log('PASS banco e Guard preservados byte a byte apos interrupcao');
  // Retry via the normal NSIS command; no manual removal of either registry key.
  await wait(1500);install(candidate);assert.equal(build(),id);
- const registry=spawn('powershell.exe',['-NoProfile','-NonInteractive','-Command',"[Console]::OutputEncoding=[Text.Encoding]::UTF8; (Get-ItemProperty -LiteralPath 'HKCU:\Software\97370372-3c9a-532e-a99b-efa242768c79').InstallLocation"],{windowsHide:true});
+ const registry=spawn('powershell.exe',['-NoProfile','-NonInteractive','-Command',"[Console]::OutputEncoding=[Text.Encoding]::UTF8; (Get-ItemProperty -LiteralPath 'HKCU:\\Software\\97370372-3c9a-532e-a99b-efa242768c79').InstallLocation"],{windowsHide:true});
  const location=await new Promise((resolve,reject)=>{let s='';registry.stdout.setEncoding('utf8');registry.stdout.on('data',d=>s+=d);registry.once('error',reject);registry.once('close',code=>code===0?resolve(s.trim()):reject(Error('Cannot read test install location')));});
  assert.equal(location.toLowerCase(),target.toLowerCase());
  const uninstaller=execFileSync('reg.exe',['query','HKCU\\Software\\Microsoft\\Windows\\CurrentVersion\\Uninstall\\97370372-3c9a-532e-a99b-efa242768c79','/v','DisplayVersion'],{encoding:'utf8',windowsHide:true});
