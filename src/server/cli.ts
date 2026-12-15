@@ -1,5 +1,6 @@
-import { mkdir, writeFile } from 'node:fs/promises';
-import { resolve } from 'node:path';
+import { mkdtemp, writeFile } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 import { loadConfig } from './config.js';
 import { createDatabase } from './db.js';
 import { migrate } from './migrate.js';
@@ -16,9 +17,8 @@ async function main() {
     if (command === 'migrate') { process.stdout.write('Migrations aplicadas e verificadas.\n'); return; }
     const seeded = await seedDevelopment(db);
     if (!seeded.created) { process.stdout.write('Demonstração já existe. Nenhuma senha foi alterada.\n'); return; }
-    const directory = resolve('.local');
-    await mkdir(directory, { recursive: true });
-    const credentialFile = resolve(directory, 'seed-credentials.txt');
+    const directory = await mkdtemp(join(tmpdir(), 'nexo-dev-seed-'));
+    const credentialFile = join(directory, 'seed-credentials.txt');
     await writeFile(credentialFile, `SOMENTE DESENVOLVIMENTO LOCAL\nE-mail: ${seeded.email}\nSenha: ${seeded.password}\nAltere a senha no primeiro acesso. Não compartilhe nem publique este arquivo.\n`, { mode: 0o600, flag: 'wx' });
     process.stdout.write(`Demonstração criada: Depósito JG e Adega JG. Credenciais salvas em ${credentialFile}\n`);
   } finally { await db.close(); }

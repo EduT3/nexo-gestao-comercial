@@ -14,6 +14,10 @@ const appFolder = path.join(destination, 'resources', 'app');
 await mkdir(appFolder, { recursive: true });
 await cp('electron', path.join(appFolder, 'electron'), { recursive: true });
 await cp('node_modules/exceljs/dist/exceljs.min.js', path.join(appFolder, 'electron', 'exceljs.cjs'));
+await cp('node_modules/jszip/dist/jszip.min.js', path.join(appFolder, 'electron', 'jszip.cjs'));
+await cp('node_modules/sax/lib/sax.js', path.join(appFolder, 'electron', 'sax.cjs'));
+await cp('node_modules/sax/LICENSE.md', path.join(appFolder, 'electron', 'sax-LICENSE.md'));
+await cp('node_modules/jszip/LICENSE.markdown', path.join(appFolder, 'electron', 'jszip-LICENSE.markdown'));
 await cp('dist/client', path.join(appFolder, 'dist/client'), { recursive: true });
 await cp('dist/local-runtime', path.join(appFolder, 'dist/local-runtime'), { recursive: true });
 // Ship the library's executable modules and license, excluding development sources/tests/types.

@@ -4,6 +4,7 @@ import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { DatabaseSync } from 'node:sqlite';
 import { openLocalDatabase } from '../src/local/sqlite';
+import { initializeLocalCatalog } from '../src/local/catalog';
 import { prepareLocalDatabase } from '../src/local/migrations';
 import { initializeLocalOwner } from '../src/local/onboarding';
 import { createLocalOperator, setInitialLocalPassword } from '../src/local/access';
@@ -68,4 +69,22 @@ it('falha ao substituir faz rollback dos originais e permite nova tentativa',asy
 it('não aceita instalar candidato de outra pasta',async()=>{
   const root=await folder(),other=await folder();await mkdir(path.join(root,'dados'));
   await expect(installStartupBackup(path.join(root,'nexo.sqlite'),path.join(other,'recovery-candidate-x.sqlite'))).rejects.toThrow('inválida');
+});
+
+it('recusa nomes excessivos de operadores e impede recuperação com administrador sem UUID', async () => {
+  const root = await folder();
+  const { file, operator } = await backupAt(root);
+  const external = new DatabaseSync(file);
+  try {
+    external.prepare('UPDATE local_users SET name=? WHERE id=?').run('A'.repeat(401), operator!.id);
+    await expect(stageStartupBackup(file, root)).rejects.toThrow('lista de usuários');
+  } finally { external.close(); }
+  const legacy = path.join(root, 'legacy.sqlite');
+  const db = openLocalDatabase(legacy);
+  try {
+    await initializeLocalCatalog(db, true);
+    await db.query('INSERT INTO local_users VALUES(?,?,1)', ['id-invalido', 'Administrador fictício']);
+    await db.query('INSERT INTO local_memberships VALUES(?,?,?,1)', ['adega-jg', 'id-invalido', 'ADMIN']);
+  } finally { await db.close(); }
+  await expect(stageStartupBackup(legacy, root)).rejects.toThrow('responsável');
 });

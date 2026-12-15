@@ -5,18 +5,18 @@ import {defaultAccountFilter} from './account-filter';
 import {localToday,errorMessage} from './local-format';
 import type {AccountPage,AccountPageFilter} from '../shared/financial-accounts';
 /** Filter/page scopes discard late reads; forms stay mounted in their company workspace. */
-export function useLocalAccountPage<T>(company:string,active:boolean,revision:number,load:(input:AccountPageFilter)=>Promise<AccountPage<T>>){
+export function useLocalAccountPage<T>(company:string,active:boolean,revision:number,load:(input:AccountPageFilter,interactive:boolean)=>Promise<AccountPage<T>>){
  const [filter,setFilter]=useState(defaultAccountFilter),[page,setPage]=useState(0);
  const [result,setResult]=useState<{scope:string;value:AccountPage<T>}>(),[failure,setFailure]=useState<{scope:string;message:string}>();
  const [reading,setReading]=useState(true);
  const today=localToday(),input={...filter,page,today},scope=company+':'+JSON.stringify(input);
  // Keep the requested page aligned with the service clamp when the result shrinks.
- const requests=useLocalQuery(scope,active,revision,()=>{setReading(true);setFailure(undefined);return load(input);},value=>{setResult({scope,value});setPage(value.page);setReading(false);},error=>{setResult(undefined);setFailure({scope,message:errorMessage(error)});setReading(false);});
+ const requests=useLocalQuery(scope,active,revision,interactive=>{setReading(true);setFailure(undefined);return load(input,interactive);},value=>{setResult({scope,value});setPage(value.page);setReading(false);},error=>{setResult(undefined);setFailure({scope,message:errorMessage(error)});setReading(false);});
  // A write belongs to the company, not to a page/date snapshot (including a midnight change).
  const writes=useMemo(createQueryLifecycle,[company]);
  useLayoutEffect(()=>{writes.mount();return()=>writes.dispose();},[writes]);
  const currentRead=useRef(requests);useLayoutEffect(()=>{currentRead.current=requests;});
- const operations={refresh:()=>currentRead.current.refresh(),beginMutation:()=>{
+ const operations={refresh:(interactive = false)=>currentRead.current.refresh(interactive),beginMutation:()=>{
   const write=writes.beginMutation();if(!write)return undefined;
   const source=currentRead.current,read=source.beginMutation();if(!read){write.finish();return undefined;}
   let finished=false;

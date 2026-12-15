@@ -20,6 +20,22 @@ async function invoke(channel, ...args) {
     return prompt;
   }
 }
+async function readWithGuard(interactive, channel, ...args) {
+  if (interactive) {
+    try { return await invoke(channel, ...args); }
+    catch (error) {
+      if (error.message === 'Autorização cancelada.') throw Error('Consulta protegida pelo NEXO Guard.');
+      throw error;
+    }
+  }
+  try { return await ipcRenderer.invoke(channel, ...args); }
+  catch (error) {
+    const match = /NEXO_GUARD_REQUIRED:([0-9a-f-]{36})/.exec(error.message);
+    if (!match) throw error;
+    await ipcRenderer.invoke('nexo:guard-cancel', match[1]).catch(() => undefined);
+    throw Error('Consulta protegida pelo NEXO Guard.');
+  }
+}
 contextBridge.exposeInMainWorld('nexoLocal', Object.freeze({
   guardStatus: () => invoke('nexo:guard-status'),
   guardConfigure: input => invoke('nexo:guard-configure', input),
@@ -60,11 +76,12 @@ contextBridge.exposeInMainWorld('nexoLocal', Object.freeze({
   sales: companyId => invoke('nexo:sales', companyId),
   confirmSale: (companyId, key, input) => invoke('nexo:confirm-sale', companyId, key, input),
   cancelSale: (companyId, id, key, input) => invoke('nexo:cancel-sale', companyId, id, key, input),
-  payablesPage: (company,input) => invoke('nexo:payables-page',company,input),
-  receivablesPage: (company,input) => invoke('nexo:receivables-page',company,input),
-  financeTotals: company => invoke('nexo:finance-totals',company),
+  payablesPage: (company,input, interactive = true) => readWithGuard(interactive, 'nexo:payables-page', company,input),
+  receivablesPage: (company,input, interactive = true) => readWithGuard(interactive, 'nexo:receivables-page', company,input),
+  financeTotals: (company, interactive = true) => readWithGuard(interactive, 'nexo:finance-totals', company),
   finance: companyId => invoke('nexo:finance', companyId),
-  dailyReport: (companyId, input) => invoke('nexo:daily-report', companyId, input),
+  startSummary: company => invoke('nexo:start-summary', company),
+  dailyReport: (companyId, input, interactive = true) => readWithGuard(interactive, 'nexo:daily-report', companyId, input),
   payPayable: (companyId, id, key, input) => invoke('nexo:pay-payable', companyId, id, key, input),
   reversePayable: (companyId, id, key, input) => invoke('nexo:reverse-payable', companyId, id, key, input),
   receivables: companyId => invoke('nexo:receivables', companyId),

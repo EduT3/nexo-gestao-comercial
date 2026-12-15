@@ -12,6 +12,10 @@ test.beforeEach(async ({ page }) => {
         {},
         {
           get(_target, method) {
+            if (method === 'onGuardAuthorized') return () => () => undefined;
+            if (method === 'registerGuardPrompt') return () => undefined;
+            if (method === 'guardStatus') return async () => ({ enabled: false, all: true, actions: [], pinLength: 4 });
+            if (method === 'guardInvalidate') return async () => undefined;
             if (method === 'status')
               return async () => ({
                 authenticated: true,

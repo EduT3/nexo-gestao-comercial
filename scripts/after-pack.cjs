@@ -61,6 +61,10 @@ module.exports = async context => {
   }
   await prune(modules);
   await copyFile(path.join(context.packager.projectDir, 'node_modules/exceljs/dist/exceljs.min.js'), path.join(app, 'electron', 'exceljs.cjs'));
+  await copyFile(path.join(context.packager.projectDir, 'node_modules/jszip/dist/jszip.min.js'), path.join(app, 'electron', 'jszip.cjs'));
+  await copyFile(path.join(context.packager.projectDir, 'node_modules/sax/lib/sax.js'), path.join(app, 'electron', 'sax.cjs'));
+  await copyFile(path.join(context.packager.projectDir, 'node_modules/sax/LICENSE.md'), path.join(app, 'electron', 'sax-LICENSE.md'));
+  await copyFile(path.join(context.packager.projectDir, 'node_modules/jszip/LICENSE.markdown'), path.join(app, 'electron', 'jszip-LICENSE.markdown'));
   const after = await bytes(modules);
   const inventory = {dependencyBytesBefore:before, dependencyBytesAfter:after, removed};
   console.log(JSON.stringify(inventory));

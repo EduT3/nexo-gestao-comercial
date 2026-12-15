@@ -1,13 +1,10 @@
 import { DatabaseSync } from 'node:sqlite';
-import { constants } from 'node:fs';
-import { access, copyFile, mkdir, open, rename, stat, unlink, writeFile } from 'node:fs/promises';
+import { access, mkdir, open, rename, stat, unlink, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import { randomUUID } from 'node:crypto';
+import { z } from 'zod';
 import { LOCAL_SCHEMA_VERSION } from './migrations.js';
-import { validateLocalBackup } from './recovery.js';
-import { openLocalDatabase } from './sqlite.js';
-import { selectNamedUser } from './access.js';
-import { authorizeLocalCatalog } from './catalog.js';
+import { discardStagedBackup, stageBackup, validateLocalBackup } from './recovery.js';
 
 export async function inspectStartupDatabase(file: string) {
   const marker = path.join(path.dirname(file), 'recovery-pending.json');
@@ -22,35 +19,47 @@ export async function inspectStartupDatabase(file: string) {
   } finally { engine.close(); }
 }
 async function syncFile(file: string) { const handle = await open(file, 'r+'); try { await handle.sync(); } finally { await handle.close(); } }
-export async function stageStartupBackup(source: string, folder: string) {
+type RecoveryUser = { id: string; name: string };
+const eligibleOwner = "u.active=1 AND EXISTS(SELECT 1 FROM local_memberships m WHERE m.user_id=u.id AND m.company_id='adega-jg' AND m.active=1 AND m.role='ADMIN') AND NOT EXISTS(SELECT 1 FROM local_companies company WHERE NOT EXISTS(SELECT 1 FROM local_memberships m WHERE m.user_id=u.id AND m.company_id=company.id AND m.active=1 AND m.role='ADMIN'))";
+const ownerId = z.string().uuid();
+
+export function inspectStartupBackup(staged: string) {
+  validateLocalBackup(staged, { external: true });
+  const engine = new DatabaseSync(staged, { readOnly: true });
+  try {
+    const users = (engine.prepare(`SELECT u.id,u.name FROM local_users u WHERE ${eligibleOwner} ORDER BY u.name`).all() as RecoveryUser[])
+      .filter(user => ownerId.safeParse(user.id).success);
+    if (!users.length) throw new Error('A cópia não possui um responsável com acesso ativo a toda a instalação.');
+    return users;
+  } finally { engine.close(); }
+}
+
+async function prepareStartupBackup(source: string, staged: string) {
+  await stageBackup(source, staged);
+  return inspectStartupBackup(staged);
+}
+
+export async function stageStartupBackup(source: string, folder: string, prepare = prepareStartupBackup) {
   const staged = path.join(folder, 'recovery-candidate-' + randomUUID() + '.sqlite');
   try {
-    await copyFile(source, staged, constants.COPYFILE_EXCL); await syncFile(staged); validateLocalBackup(staged);
-    const engine = new DatabaseSync(staged, { readOnly: true });
-    try {
-      const users = engine.prepare("SELECT u.id,u.name FROM local_users u WHERE u.active=1 AND EXISTS(SELECT 1 FROM local_memberships m WHERE m.user_id=u.id AND m.company_id='adega-jg' AND m.active=1 AND m.role='ADMIN') AND NOT EXISTS(SELECT 1 FROM local_companies company WHERE NOT EXISTS(SELECT 1 FROM local_memberships m WHERE m.user_id=u.id AND m.company_id=company.id AND m.active=1 AND m.role='ADMIN')) ORDER BY u.name").all() as { id: string; name: string }[];
-      if (!users.length) throw new Error('A cópia não possui um responsável com acesso ativo a toda a instalação.');
-      return { staged, users };
-    } finally { engine.close(); }
-  } catch (error) { await unlink(staged).catch(() => undefined); throw error; }
+    return { staged, users: await prepare(source, staged) };
+  } catch (error) { await discardStagedBackup(staged); throw error; }
 }
 export async function authorizeStartupBackup(staged: string, userId: string) {
-  const database = openLocalDatabase(staged);
+  const database = new DatabaseSync(staged, { readOnly: true });
   try {
-    const actor = await selectNamedUser(database, userId);
-    await database.transaction(async tx => {
-      const companies = await tx.query('SELECT id FROM local_companies');
-      if (!companies.length) throw new Error('Cópia sem loja cadastrada.');
-      for (const company of companies) await authorizeLocalCatalog(tx, actor.id, String(company.id), true);
-    });
-  } finally { await database.close(); }
+    if (!ownerId.safeParse(userId).success || !database.prepare(`SELECT 1 FROM local_users u WHERE u.id=? AND ${eligibleOwner}`).get(userId)) {
+      throw new Error('Selecione um administrador desta cópia.');
+    }
+  } finally { database.close(); }
 }
 /** Main-process only: database must be closed. Retain raw originals, including WAL. */
 export async function installStartupBackup(activeFile: string, staged: string,
-  move: typeof rename = rename) {
+  move: typeof rename = rename,
+  validate: (file: string) => void | Promise<void> = file => validateLocalBackup(file, { external: true })) {
   const folder = path.resolve(path.dirname(activeFile));
   if (path.resolve(path.dirname(staged)) !== folder || !path.basename(staged).startsWith('recovery-candidate-')) throw new Error('Cópia de recuperação inválida.');
-  validateLocalBackup(staged); await syncFile(staged);
+  await validate(staged); await syncFile(staged);
   const retained = path.join(folder, 'recovery-saved-' + randomUUID()); await mkdir(retained);
   const marker = path.join(folder, 'recovery-pending.json');
   await writeFile(marker, JSON.stringify({ retained, staged: path.basename(staged), createdAt: new Date().toISOString() })); await syncFile(marker);

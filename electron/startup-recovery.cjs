@@ -3,6 +3,7 @@ const path = require('node:path');
 const { fitWindowToWorkArea } = require('./window-size.cjs');
 const { unlink, writeFile } = require('node:fs/promises');
 const { randomUUID } = require('node:crypto');
+const { inspectFile } = require('./file-inspection.cjs');
 exports.showStartupRecovery = async function ({ folder, error, services, pendingOperations, guardStore }) {
   let candidate, busy = false, continuing = false;
   const channels = [];
@@ -47,7 +48,8 @@ exports.showStartupRecovery = async function ({ folder, error, services, pending
     await cleanCandidate();
     const choice = await dialog.showOpenDialog(window, { title: 'Selecionar backup NEXO', properties: ['openFile'], filters: [{ name: 'Backup NEXO', extensions: ['sqlite'] }] });
     if (choice.canceled || !choice.filePaths[0]) return { canceled: true };
-    const staged = await services.stageStartupBackup(choice.filePaths[0], folder);
+    const staged = await services.stageStartupBackup(choice.filePaths[0], folder,
+      (source, file) => inspectFile('stage-startup-backup', source, file));
     candidate = { ...staged, name: path.basename(choice.filePaths[0]), token: randomUUID() };
     const guard = await guardStore.status();
     return { token: candidate.token, name: path.basename(choice.filePaths[0]), users: candidate.users,
@@ -64,8 +66,9 @@ exports.showStartupRecovery = async function ({ folder, error, services, pending
       detail: 'Os dados posteriores ao backup não aparecerão na base recuperada. Os arquivos atuais serão guardados na pasta dos dados. Entre depois selecionando seu nome.',
       buttons: ['Voltar', 'Restaurar dados'], defaultId: 0, cancelId: 0 });
     if (confirmation.response !== 1) return { canceled: true };
-    const installed = await services.installStartupBackup(path.join(folder, 'nexo.sqlite'), current.staged);
-    candidate = undefined;
+    const installed = await services.installStartupBackup(path.join(folder, 'nexo.sqlite'), current.staged, undefined,
+      file => inspectFile('verify-staged-backup', file));
+    await cleanCandidate();
     finish({ restored: true, retained: installed.retained }); return { restored: true };
   });
   handle('exit', () => { app.quit(); return {}; });

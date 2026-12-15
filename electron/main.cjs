@@ -5,7 +5,9 @@ const {readBuildInfo}=require('./build-info.cjs');
 const releasesUrl = 'https://github.com/EduT3/nexo-gestao-comercial/releases';
 const { pathToFileURL } = require('node:url');
 const { mkdir, readFile, writeFile, rename } = require('node:fs/promises');
+const { inspectFile } = require('./file-inspection.cjs');
 const { randomUUID } = require('node:crypto');
+const { AsyncLocalStorage } = require('node:async_hooks');
 let excel;
 const getExcel = () => excel ??= require('./excel.cjs');
 let db;
@@ -22,6 +24,7 @@ let updateReceipt;
 let installUpdate = false;
 let confirmingUpdate = false;
 const pendingOperations = new Set();
+const ipcOperation = new AsyncLocalStorage();
 if (!app.requestSingleInstanceLock()) app.quit();
 else app.whenReady().then(async () => {
   const root = path.resolve(__dirname, '..');
@@ -48,12 +51,13 @@ else app.whenReady().then(async () => {
   const { cancelLocalSale } = await runtime('local/cancellations.js');
   const { getLocalFinanceSummary, getLocalFinanceTotals } = await runtime('local/finance.js');
   const { listLocalPayablesPage, listLocalReceivablesPage } = await runtime('local/financial-accounts.js');
+  const { getLocalStartSummary } = await runtime('local/start-summary.js');
   const { getLocalDailyReport } = await runtime('local/reports.js');
   const { getLocalExcelExport } = await runtime('local/exports.js');
   const { payLocalPayable, reverseLocalPayablePayment } = await runtime('local/settlements.js');
   const { createLocalReceivable, receiveLocalReceivable, reverseLocalReceivableReceipt, listLocalReceivables } = await runtime('local/receivables.js');
   const { listLocalStock, listLocalStockHistory } = await runtime('local/stock.js');
-  const { validateLocalBackup, restoreLocalBackup } = await runtime('local/recovery.js');
+  const { discardStagedBackup, installLocalBackup } = await runtime('local/recovery.js');
   if (!process.env.LOCALAPPDATA) throw new Error('A pasta local do Windows não está disponível.');
   const dataFolder = path.join(process.env.LOCALAPPDATA, 'NEXO');
   await mkdir(dataFolder, { recursive: true });
@@ -70,7 +74,7 @@ else app.whenReady().then(async () => {
       await startupServices.inspectStartupDatabase(path.join(dataFolder, 'nexo.sqlite'));
       reopenDatabase = () => openLocalDatabase(path.join(dataFolder, 'nexo.sqlite'));
       db = reopenDatabase();
-      await prepareLocalDatabase(db, path.join(dataFolder, 'nexo.sqlite'), { singleStore: true });
+      await prepareLocalDatabase(db, path.join(dataFolder, 'nexo.sqlite'), { singleStore: true, validate: file => inspectFile('backup', file) });
       break;
     } catch (error) {
       await db?.close().catch(() => undefined); db = undefined;
@@ -94,7 +98,10 @@ else app.whenReady().then(async () => {
     const guarded = Object.hasOwn(operations, name)
       && (name !== 'confirm-sale' || Number(args[2]?.discountCents ?? 0) !== 0);
     const actorId = guarded ? requireActor() : undefined;
-    const operation = guarded ? authorizeGuarded(name, args, actorId, action) : Promise.resolve(action(...args));
+    const context = {};
+    const operation = ipcOperation.run(context,
+      () => guarded ? authorizeGuarded(name, args, actorId, action) : Promise.resolve(action(...args)));
+    context.pending = operation;
     pendingOperations.add(operation);
     try { return await operation; }
     finally { pendingOperations.delete(operation); }
@@ -248,6 +255,12 @@ else app.whenReady().then(async () => {
   handle('nexo:receivables-page', (company,input) => listLocalReceivablesPage(db,requireActor(),company,input));
   handle('nexo:finance-totals', company => getLocalFinanceTotals(db,requireActor(),company));
   handle('nexo:finance', companyId => getLocalFinanceSummary(db, requireActor(), companyId));
+  handle('nexo:start-summary', async company => {
+    const actorId = requireActor();
+    const policy = await guardStore.status();
+    return getLocalStartSummary(db, actorId, company,
+      action => !policy.enabled || (!policy.all && !policy.actions.includes(action)));
+  });
   handle('nexo:daily-report', (companyId, input) => getLocalDailyReport(db, requireActor(), companyId, input));
   handle('nexo:pay-payable', (companyId, id, key, input) => payLocalPayable(db, requireActor(), companyId, id, key, input));
   handle('nexo:reverse-payable', async (companyId, id, key, input) => {
@@ -300,21 +313,26 @@ else app.whenReady().then(async () => {
     return { canceled: false, createdAt: lastBackup };
   });
   handle('nexo:restore', async () => {
-    await requireBackupAdministrator();
+    if (recovering) throw new Error('Aguarde a recuperação dos dados terminar.');
     recovering = true;
+    let staged;
     try {
+      await requireBackupAdministrator();
+      if ([...pendingOperations].some(operation => operation !== ipcOperation.getStore()?.pending)) {
+        throw new Error('Conclua as operações abertas antes de restaurar o backup.');
+      }
       const selection = await dialog.showOpenDialog(window, { title: 'Selecionar backup NEXO',
         properties: ['openFile'], filters: [{ name: 'Backup NEXO', extensions: ['sqlite'] }] });
       if (selection.canceled || !selection.filePaths[0]) return { canceled: true };
-      const source = selection.filePaths[0];
-      validateLocalBackup(source);
+      const activeFile = path.join(dataFolder, 'nexo.sqlite');
+      staged = `${activeFile}.restore-${randomUUID()}`;
+      await inspectFile('stage-backup', selection.filePaths[0], staged);
       const confirmation = await dialog.showMessageBox(window, { type: 'warning', title: 'Restaurar dados?',
         message: 'Substituir os dados atuais pela cópia selecionada?',
         detail: 'Cadastros posteriores ao backup sairão da base ativa. Uma cópia do estado atual será guardada antes da restauração.',
         buttons: ['Voltar', 'Restaurar dados'], defaultId: 0, cancelId: 0 });
       if (confirmation.response !== 1) return { canceled: true };
-      const activeFile = path.join(dataFolder, 'nexo.sqlite');
-      try { await restoreLocalBackup(db, activeFile, source); }
+      try { await installLocalBackup(db, activeFile, staged); }
       finally {
         // If validation failed before close, retain the connection; if swap failed after close, reopen original.
         try { await db.query('SELECT 1'); }
@@ -322,11 +340,14 @@ else app.whenReady().then(async () => {
       }
       guard.invalidate();
       actor = undefined; productImportPreview = undefined;
-      await prepareLocalDatabase(db, activeFile);
+      await prepareLocalDatabase(db, activeFile, { validate: file => inspectFile('backup', file) });
       tutorialPreferences = createTutorialPreferences(db, dataFolder);
       startupNotice = 'Dados restaurados. Entre selecionando seu nome. O estado anterior foi guardado na pasta dos dados.';
       return { canceled: false };
-    } finally { recovering = false; }
+    } finally {
+      if (staged) await discardStagedBackup(staged);
+      recovering = false;
+    }
   });
   window = new BrowserWindow({ ...fitWindowToWorkArea({ width: 1200, height: 800, minWidth: 900, minHeight: 650 }, screen.getPrimaryDisplay().workAreaSize), icon: path.join(root, 'dist/client/nexo-icon.png'),
     show: process.env.NEXO_TEST_HIDE_WINDOW !== '1',

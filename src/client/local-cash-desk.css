@@ -1,0 +1,23 @@
+.cash-desk {display:grid;gap:14px}
+.cash-desk .cash-desk-hero {background:#124047;color:#fff;border-radius:12px;padding:16px 20px;display:grid;gap:6px}
+.cash-desk .cash-desk-hero h2,.cash-desk .cash-desk-hero p {margin:0;color:inherit}
+.cash-desk .cash-desk-hero h2 {font-size:1rem;color:#bceade}
+.cash-desk .cash-desk-hero strong {font-size:clamp(1.55rem,3vw,2.35rem);font-variant-numeric:tabular-nums;line-height:1.14}
+.cash-desk .cash-desk-hero .cash-desk-detail {font-size:.88rem;color:#d8f4ef}
+.cash-desk .cash-desk-actions {display:grid;gap:8px}
+.cash-desk .cash-desk-actions details {border:1px solid #d3e3e2;border-radius:9px}
+.cash-desk .cash-desk-actions summary {font-weight:650}
+.cash-desk .cash-desk-ledger {padding-top:10px;border-top:1px solid #d3e3e2;min-width:0}
+.cash-desk .cash-desk-ledger h3 {margin:0 0 6px}
+.cash-desk .cash-desk-ledger table {width:100%;table-layout:fixed}
+.cash-desk .cash-desk-ledger td,.cash-desk .cash-desk-ledger th {overflow-wrap:anywhere}
+.cash-desk .cash-desk-ledger .cash-date {width:27%;font-variant-numeric:tabular-nums}
+.cash-desk .cash-desk-ledger .cash-value {width:23%;text-align:right;font-variant-numeric:tabular-nums;font-weight:650}
+.cash-desk .cash-desk-ledger .cash-out {color:#8c3028}
+.cash-desk .cash-desk-ledger .cash-in {color:#116254}
+.cash-desk .cash-desk-history {min-width:0}
+.cash-desk :is(button,summary):focus-visible {outline:2px solid #197b75;outline-offset:3px}
+.local-app:has(.cash-desk) .main-content { gap: 14px; }
+.cash-desk .cash-desk-actions summary { padding: 8px 10px; }
+.cash-desk .cash-desk-ledger td, .cash-desk .cash-desk-ledger th { padding: 8px 12px; }
+.cash-desk p[role="status"]:empty { display: none; }

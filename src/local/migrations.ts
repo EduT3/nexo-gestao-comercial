@@ -14,23 +14,24 @@ import { LOCAL_RECEIVABLE_SCHEMA } from './receivable-schema.js';
 import { LOCAL_ACCESS_SCHEMA } from './access-schema.js';
 export const LOCAL_SCHEMA_VERSION = 12;
 
-export async function prepareLocalDatabase(db: LocalDatabase, activeFile: string, { singleStore = false } = {}) {
+export async function prepareLocalDatabase(db: LocalDatabase, activeFile: string,
+  { singleStore = false, validate = validateLocalBackup }: { singleStore?: boolean; validate?: (file: string) => void | Promise<void> } = {}) {
   const version = Number((await db.query('PRAGMA user_version'))[0]?.user_version);
   if (version > LOCAL_SCHEMA_VERSION || version < 0 || !Number.isInteger(version)) {
     throw new Error('Esta base foi criada por outra versão do NEXO. Use uma versão compatível do programa.');
   }
-  const tables = await db.query("SELECT name FROM sqlite_master WHERE type='table' AND name NOT LIKE 'sqlite_%'");
+  const tables = await db.query("SELECT name FROM sqlite_master WHERE type='table' AND name NOT GLOB 'sqlite_*'");
   if (tables.length) {
     if (version < LOCAL_SCHEMA_VERSION) {
       // Preserve the unversioned foundation before marking it as version 1.
       const previous = `${activeFile}.before-migration-${randomUUID()}.sqlite`;
       await db.backup(previous);
-      validateLocalBackup(previous);
+      await validate(previous);
     } else {
       // Validation uses a consistent copy, including committed WAL changes.
       const check = `${activeFile}.validation-${randomUUID()}.sqlite`;
       const { unlink } = await import('node:fs/promises');
-      try { await db.backup(check); validateLocalBackup(check); }
+      try { await db.backup(check); await validate(check); }
       finally { await unlink(check).catch(() => undefined); }
     }
   } else if (version !== 0) {

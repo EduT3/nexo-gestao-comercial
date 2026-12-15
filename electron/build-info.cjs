@@ -28,6 +28,10 @@ async function collectPayload(root){
  await directory(path.join(root,'node_modules/electron/dist'),'',()=>true,file=>file==='electron.exe'?'NEXO.exe':file);
  for(const folder of ['electron','dist/client','dist/local-runtime'])await directory(path.join(root,folder),'resources/app/'+folder+'/');
  entries.set('resources/app/electron/exceljs.cjs',{source:path.join(root,'node_modules/exceljs/dist/exceljs.min.js')});
+ entries.set('resources/app/electron/jszip.cjs',{source:path.join(root,'node_modules/jszip/dist/jszip.min.js')});
+ entries.set('resources/app/electron/sax.cjs',{source:path.join(root,'node_modules/sax/lib/sax.js')});
+ entries.set('resources/app/electron/sax-LICENSE.md',{source:path.join(root,'node_modules/sax/LICENSE.md')});
+ entries.set('resources/app/electron/jszip-LICENSE.markdown',{source:path.join(root,'node_modules/jszip/LICENSE.markdown')});
  await directory(path.join(root,'node_modules/zod'),'resources/app/node_modules/zod/',relative=>!relative.split(path.sep).includes('src')&&!/\.d\.(?:ts|cts|mts)$/.test(relative));
  const version=await productVersion(root);if(!version)throw Error('A versão NEXO não foi identificada no package.json.');
  entries.set('resources/app/package.json',{bytes:Buffer.from(JSON.stringify(descriptor(version)))});

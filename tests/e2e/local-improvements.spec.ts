@@ -22,6 +22,9 @@ async function configure(page: Page) {
     Object.assign(window, { nexoTest: control });
     Object.defineProperty(window, 'nexoLocal', { value: new Proxy({}, { get(_target, property) {
       const method = String(property);
+      if (method === 'onGuardAuthorized') return () => () => undefined;
+      if (method === 'registerGuardPrompt') return () => undefined;
+      if (method === 'guardStatus') return async () => ({ enabled: false, all: true, actions: [], pinLength: 4 });
       return async (company: string, input?: unknown) => {
         control.calls.push({ method, company, input });
         let value: unknown;
@@ -334,7 +337,10 @@ for (const task of [
   await visit(page, 'Financeiro', task.view);
   await expect(pager).toContainText(`${remaining} resultado(s) · Página 1 de 1`);
   await expect(table.locator('tbody tr')).toHaveCount(remaining);
-  if (!remaining) await expect(page.getByText(`Nenhuma conta a ${task.kind} nesta consulta.`, { exact: true })).toBeVisible();
+  if (!remaining) await expect(page.getByText(
+   `Nenhuma conta a ${task.kind} em aberto. Para consultar o histórico, altere a situação no filtro.`,
+   { exact: true },
+  )).toBeVisible();
   await expect(pager.getByRole('button', { name: 'Página anterior', exact: true })).toBeDisabled();
   await page.evaluate(() => { (window as any).nexoTest.accountCount = 51; });
   await visit(page, 'Financeiro', task.view);
