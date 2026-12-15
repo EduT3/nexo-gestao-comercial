@@ -4,10 +4,10 @@
 
 **Vendas, estoque, caixa e contas no mesmo lugar.** Feito para lojas que precisam operar no Windows mesmo sem internet. Os dados do balcão ficam no computador da loja.
 
-**[⬇️ Baixar para Windows](https://github.com/EduT3/nexo-gestao-comercial/releases/tag/v1.0.15)** · **[▶ Ver demonstração](https://nexo-gestao-comercial.vercel.app)** · **[❔ Tirar dúvidas](#perguntas-frequentes)**
+**[⬇️ Baixar para Windows](https://github.com/EduT3/nexo-gestao-comercial/releases/tag/v1.0.17)** · **[▶ Ver demonstração](https://nexo-gestao-comercial.vercel.app)** · **[❔ Tirar dúvidas](#perguntas-frequentes)**
 
 > [!NOTE]
-> A versão pública é a **1.0.15**. A **1.0.17** ainda não está liberada para atualização automática. A demonstração web usa dados fictícios e não permite gravações.
+> A versão estável é a **1.0.17**. Se já usa o NEXO instalado, abra **Configurações → Verificar atualização**. A demonstração web usa dados fictícios e não permite gravações.
 
 ## Por onde quer começar?
 
@@ -16,11 +16,11 @@
 | Instalar e abrir minha loja | [Primeiros passos](#primeiros-passos) |
 | Ver como é vender ou fechar o caixa | [Tour do balcão](#tour-do-balcão) |
 | Atualizar sem perder os dados | [Atualizar e fazer backup](#atualizar-e-fazer-backup) |
-| Ver as mudanças da próxima versão | [Prévia da 1.0.17](#prévia-da-1017) |
+| Ver o que mudou | [Novidades da 1.0.17](#novidades-da-1017) |
 
 ## Primeiros passos
 
-1. Abra a [release pública 1.0.15](https://github.com/EduT3/nexo-gestao-comercial/releases/tag/v1.0.15) e, em **Assets**, baixe `NEXO-Setup-1.0.15.exe`.
+1. Abra a [release pública 1.0.17](https://github.com/EduT3/nexo-gestao-comercial/releases/tag/v1.0.17) e, em **Assets**, baixe `NEXO-Setup-1.0.17.exe`.
 2. Execute o instalador no Windows x64 e abra **NEXO**. Você não precisa instalar Node.js, Docker nem um banco de dados.
 3. No primeiro acesso, informe o nome da loja e o do responsável. Para começar a vender, cadastre um produto e abra o caixa.
 4. Se travar em alguma etapa, abra **Ajuda e tutorial** dentro do NEXO.
@@ -102,12 +102,12 @@ O **NEXO Guard** é opcional. Quando ativo, pede PIN nas ações que o responsá
 
 </details>
 
-## Prévia da 1.0.17
+## Novidades da 1.0.17
 
-A candidata traz uma nova tela **Início**, melhora a leitura de **Estoque, Caixa e Contas** e torna explícito quando pedir PIN para consultar informações protegidas em Contas. Ainda não é o download estável.
+A 1.0.17 traz uma nova tela **Início**, melhora a leitura de **Estoque, Caixa e Contas** e torna explícito quando pedir PIN para consultar informações protegidas em Contas.
 
 <details>
-<summary>👀 Ver telas da próxima versão</summary>
+<summary>👀 Ver telas da 1.0.17</summary>
 
 Capturas do aplicativo Windows com dados fictícios.
 
@@ -116,7 +116,7 @@ Capturas do aplicativo Windows com dados fictícios.
 
 </details>
 
-[Homologação da candidata no Windows 11](https://github.com/EduT3/nexo-gestao-comercial/blob/release/nexo-1.0.17/docs/WINDOWS-1.0.17-RC.md) · [Todas as versões](https://github.com/EduT3/nexo-gestao-comercial/releases)
+[Testes de instalação, atualização e recuperação](https://github.com/EduT3/nexo-gestao-comercial/blob/release/nexo-1.0.17/docs/WINDOWS-1.0.17-RC.md) · [Todas as versões](https://github.com/EduT3/nexo-gestao-comercial/releases)
 
 <details>
 <summary>🛠️ Documentação técnica e desenvolvimento</summary>
