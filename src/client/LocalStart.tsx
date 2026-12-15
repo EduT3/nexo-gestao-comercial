@@ -16,8 +16,8 @@ type Props = {
   multipleCompanies: boolean;
   onSale(): void;
   onCash(): void;
-  onProducts(): void;
-  onAccounts(view: 'pagar' | 'receber' | 'resumo'): void;
+  onProducts(onlyZero?: boolean): void;
+  onAccounts(view: 'pagar' | 'receber' | 'resumo', period?: 'due' | 'overdue'): void;
 };
 
 function Attention({ summary, onAccounts, onProducts }: Pick<Props, 'onAccounts' | 'onProducts'> & { summary: StartSummary }) {
@@ -40,12 +40,12 @@ function Attention({ summary, onAccounts, onProducts }: Pick<Props, 'onAccounts'
       <span className={'ops-badge ' + row.kind}>{row.kind === 'overdue' ? 'Vencidas' : 'Vencem hoje'}</span>
       <span>{row.label} · {row.count} {row.count === 1 ? 'conta' : 'contas'}</span>
       <strong>{money(row.cents)}</strong>
-      <button className="ops-link" onClick={() => onAccounts(row.view)}>Abrir contas {row.label.toLowerCase()} <ArrowRight aria-hidden="true" /></button>
+      <button className="ops-link" onClick={() => onAccounts(row.view,row.kind)}>Abrir contas {row.label.toLowerCase()} <ArrowRight aria-hidden="true" /></button>
     </div>)}
     {zero !== undefined && zero > 0 && <div className="ops-row ops-stock">
       <span className="ops-badge"><Cube size={16} aria-hidden="true" /> Estoque</span>
       <span>{zero} {zero === 1 ? 'produto com estoque zerado' : 'produtos com estoque zerado'}</span>
-      <button className="ops-link" onClick={onProducts}>Abrir produtos <ArrowRight aria-hidden="true" /></button>
+      <button className="ops-link" onClick={()=>onProducts(true)}>Abrir produtos <ArrowRight aria-hidden="true" /></button>
     </div>}
     {missing.map(group => <div className="ops-row ops-stock" key={group.view}>
       <span>{group.label} · {group.source.state === 'restricted' ? 'Consulta protegida pelo NEXO Guard.' : 'Consulta indisponível.'}</span>
@@ -124,7 +124,7 @@ export function LocalStart(props: Props) {
     </div>
     {canManage && summary && <Attention summary={summary} onAccounts={props.onAccounts} onProducts={props.onProducts} />}
     <div className="ops-actions">
-      <button className="button secondary" onClick={props.onProducts}>Produtos e estoque</button>
+      <button className="button secondary" onClick={()=>props.onProducts()}>Produtos e estoque</button>
       {!preview && (failed || summary) && <button className="button secondary" onClick={retry}>Atualizar situação</button>}
     </div>
   </section>;

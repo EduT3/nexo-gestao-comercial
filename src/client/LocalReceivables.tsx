@@ -9,7 +9,7 @@ import {defaultAccountFilter} from './account-filter';
 import {cents,errorMessage,money,shortDate} from './local-format';
 export type {ReceivableRow} from '../shared/financial-accounts';
 import type {ReceivableRow} from '../shared/financial-accounts';
-export function LocalReceivables({company,active=true,onSaved,refreshToken=0}:{company:string;active?:boolean;onSaved():void;refreshToken?:number}) {
+export function LocalReceivables({company,active=true,onSaved,refreshToken=0,attention}:{company:string;active?:boolean;onSaved():void;refreshToken?:number;attention?:{period:'due'|'overdue'}}) {
  const bridge=window.nexoLocal!,[customers,setCustomers]=useState<{id:string;name:string}[]>([]);
  const [busy,setBusy]=useState(false),[message,setMessage]=useState(''),[createKey,setCreateKey]=useState(()=>crypto.randomUUID()),[creating,setCreating]=useState(false);
  const guardPending=useGuardPending();
@@ -18,7 +18,7 @@ export function LocalReceivables({company,active=true,onSaved,refreshToken=0}:{c
  const triggerRef=useRef<HTMLButtonElement>(null),summaryRef=useRef<HTMLElement>(null);
  useEffect(()=>{if(active&&operation){formRef.current?.querySelector<HTMLElement>('select,input')?.focus();formRef.current?.scrollIntoView({block:'center'});}},[active,operation?.key]);
  useEffect(()=>{if(active&&creating)createRef.current?.querySelector<HTMLElement>('input[name="description"]')?.focus();},[active,creating]);
- const {filter,changeFilter,list,today,loading,queryError,requests}=useLocalAccountPage(company,active,refreshToken,(input,interactive)=>bridge.receivablesPage(company,input,interactive));
+ const {filter,changeFilter,list,today,loading,queryError,requests}=useLocalAccountPage(company,active,refreshToken,(input,interactive)=>bridge.receivablesPage(company,input,interactive),attention);
  useLocalQuery(company,active&&creating,refreshToken,()=>bridge.people(company,'customer'),people=>setCustomers(people.filter(row=>row.active)),error=>setMessage(errorMessage(error)));
  async function save(event:FormEvent<HTMLFormElement>,create:boolean){
   event.preventDefault();const element=event.currentTarget,form=new FormData(element),task=requests.beginMutation();if(!task)return;setBusy(true);setMessage('');

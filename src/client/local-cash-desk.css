@@ -9,7 +9,7 @@
 .cash-desk .cash-desk-actions summary {font-weight:650}
 .cash-desk .cash-desk-ledger {padding-top:10px;border-top:1px solid #d3e3e2;min-width:0}
 .cash-desk .cash-desk-ledger h3 {margin:0 0 6px}
-.cash-desk .cash-desk-ledger table {width:100%;table-layout:fixed}
+.cash-desk .cash-desk-ledger table {width:100%;min-width:0;table-layout:fixed}
 .cash-desk .cash-desk-ledger td,.cash-desk .cash-desk-ledger th {overflow-wrap:anywhere}
 .cash-desk .cash-desk-ledger .cash-date {width:27%;font-variant-numeric:tabular-nums}
 .cash-desk .cash-desk-ledger .cash-value {width:23%;text-align:right;font-variant-numeric:tabular-nums;font-weight:650}
@@ -21,3 +21,5 @@
 .cash-desk .cash-desk-actions summary { padding: 8px 10px; }
 .cash-desk .cash-desk-ledger td, .cash-desk .cash-desk-ledger th { padding: 8px 12px; }
 .cash-desk p[role="status"]:empty { display: none; }
+
+.cash-desk .cash-movement-pages {display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;margin-top:10px}

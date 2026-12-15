@@ -42,7 +42,7 @@ function example(company:string){
  const cashMovements=sales.filter(row=>row.method==='CASH').map(row=>({id:row.id,reason:'SALE',amount_cents:row.total_cents}));
  if(sales.at(-1)!.method==='CASH')cashMovements.push({id:'DEMO-ESTORNO-'+prefix,reason:'REVERSAL',amount_cents:-price});
  const cashBalance=10000n+cashMovements.reduce((sum,row)=>sum+row.amount_cents,0n);
- const cash:CashSession[]=[{id:'DEMO-CAIXA-'+prefix,actor_name:'Operador da demonstração',can_operate:true,closed:adega?0n:1n,balance_cents:cashBalance,movements:cashMovements,closure:adega?null:{expected_cents:cashBalance,counted_cents:cashBalance}}];
+ const cash:CashSession[]=[{id:'DEMO-CAIXA-'+prefix,actor_name:'Operador da demonstração',can_operate:true,closed:adega?0n:1n,balance_cents:cashBalance,movementPage:0,movementPageSize:50,movementTotal:cashMovements.length,movements:cashMovements,closure:adega?null:{expected_cents:cashBalance,counted_cents:cashBalance}}];
  return {adega,products,sales,finance,receivables,cash,cashBalance};
 }
 const copy=<T,>(value:T):T=>structuredClone(value);

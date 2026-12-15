@@ -34,12 +34,20 @@ export async function listLocalCashHistory(db:LocalDatabase,actor:string,company
  });
 }
 /** Active service is independent of all history filters and pages. */
-export async function getLocalActiveCash(db:LocalDatabase,actor:string,company:string) {
+const activeMovementPageSize=50;
+const activeMovementPageSchema=z.number().int().min(0).max(Number.MAX_SAFE_INTEGER);
+export async function getLocalActiveCash(db:LocalDatabase,actor:string,company:string,inputPage:unknown=0) {
+ const requestedPage=activeMovementPageSchema.parse(inputPage);
  return db.transaction(async tx=>{
   await authorizeLocalCatalog(tx,actor,company,false);
   const rows=await tx.query('SELECT '+fields+' '+base+' AND s.closed=0',[company]);
   const current=(await hydrate(tx,company,rows))[0];if(!current)return null;
-  const movements=await tx.query(`SELECT m.id,m.session_id,m.amount_cents,m.created_at,CASE a.action WHEN 'payable.paid' THEN 'PAYMENT' WHEN 'payable.payment_reversed' THEN 'PAYMENT_REVERSAL' WHEN 'receivable.received' THEN 'RECEIPT' WHEN 'receivable.receipt_reversed' THEN 'RECEIPT_REVERSAL' ELSE m.reason END AS reason FROM local_cash_movements m LEFT JOIN local_audit a ON a.company_id=m.company_id AND a.entity_id=m.operation_id AND a.action IN('payable.paid','payable.payment_reversed','receivable.received','receivable.receipt_reversed') WHERE m.company_id=? AND m.session_id=? ORDER BY m.created_at,m.id`,[company,current.id]);
-  return {...current,can_operate:rows[0]!.actor_id===actor,movements:movements as {id:string;reason:string;amount_cents:bigint}[]};
+  const [count]=await tx.query('SELECT COUNT(*) AS total FROM local_cash_movements WHERE company_id=? AND session_id=?',[company,current.id]);
+  const movementTotal=Number(count?.total ?? 0);
+  const movementPage=Math.min(requestedPage,Math.max(0,Math.ceil(movementTotal/activeMovementPageSize)-1));
+  const movements=await tx.query(
+    "WITH page AS (SELECT id,session_id,amount_cents,created_at,reason,company_id,operation_id FROM local_cash_movements WHERE company_id=? AND session_id=? ORDER BY created_at DESC,id DESC LIMIT ? OFFSET ?) SELECT m.id,m.session_id,m.amount_cents,m.created_at,CASE (SELECT a.action FROM local_audit a WHERE a.company_id=m.company_id AND a.entity_id=m.operation_id AND a.action IN('payable.paid','payable.payment_reversed','receivable.received','receivable.receipt_reversed') ORDER BY a.action LIMIT 1) WHEN 'payable.paid' THEN 'PAYMENT' WHEN 'payable.payment_reversed' THEN 'PAYMENT_REVERSAL' WHEN 'receivable.received' THEN 'RECEIPT' WHEN 'receivable.receipt_reversed' THEN 'RECEIPT_REVERSAL' ELSE m.reason END AS reason FROM page m ORDER BY m.created_at,m.id",
+    [company,current.id,activeMovementPageSize,movementPage*activeMovementPageSize]);
+  return {...current,can_operate:rows[0]!.actor_id===actor,movementPage,movementPageSize:activeMovementPageSize,movementTotal,movements:movements as {id:string;reason:string;amount_cents:bigint}[]};
  });
 }

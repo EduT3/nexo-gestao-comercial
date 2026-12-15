@@ -21,7 +21,7 @@ it('consultas de filhos do caixa ficam restritas aos IDs da página/ativa e não
  const trace:{sql:string;params:unknown[]}[]=[];const wrap=(target:LocalDatabase):LocalDatabase=>({...target,query:async(sql,params=[])=>{trace.push({sql,params});return target.query(sql,params);},transaction:fn=>target.transaction(tx=>fn(wrap(tx)))});
  const audit=await db.query('SELECT * FROM local_audit ORDER BY id'),page=await listLocalCashHistory(wrap(db),f.owner.id,f.company,{page:2});expect(page.rows).toHaveLength(1);
  const child=trace.filter(x=>/FROM local_cash_(movements|closures)/.test(x.sql));expect(child).toHaveLength(2);for(const query of child){expect(query.sql).toContain('session_id IN (?)');expect(query.params).toEqual([f.company,page.rows[0]!.id]);}
- trace.length=0;await getLocalActiveCash(wrap(db),f.owner.id,f.company);for(const query of trace.filter(x=>/FROM local_cash_(movements|closures)/.test(x.sql)))expect(query.params).toEqual([f.company,f.sessions[100]]);
+ trace.length=0;await getLocalActiveCash(wrap(db),f.owner.id,f.company);for(const query of trace.filter(x=>/FROM local_cash_(movements|closures)/.test(x.sql)))expect(query.params).toEqual(query.sql.includes('LIMIT ? OFFSET ?')?[f.company,f.sessions[100],50,0]:[f.company,f.sessions[100]]);
  expect(await db.query('SELECT * FROM local_audit ORDER BY id')).toEqual(audit);
 }));
 it('empresa e permissão são conferidas em todas as novas consultas, inclusive após revogação',()=>fixture(async(db,f)=>{
@@ -37,4 +37,21 @@ it('contratos recusam período inválido, página negativa/extrema, propriedades
 }));
 it('persistência e reabertura preservam registros antigos e consulta ativa, sem migrar esquema',()=>fixture(async(db,f,file)=>{
  const version=await db.query('PRAGMA user_version');await db.backup(file+'.copy');const reopened=openLocalDatabase(file+'.copy');try{await prepareLocalDatabase(reopened,file+'.copy');expect(await reopened.query('PRAGMA user_version')).toEqual(version);expect((await listLocalPurchaseHistory(reopened,f.owner.id,f.company,{page:2})).rows[0]?.id).toBe(f.purchases[0]);expect((await listLocalCashHistory(reopened,f.owner.id,f.company,{search:f.sessions[0]})).total).toBe(1);expect((await getLocalActiveCash(reopened,f.owner.id,f.company))?.balance_cents).toBe(10001n);}finally{await reopened.close();}
+}));
+
+
+it('movimentos do caixa aberto usam páginas limitadas, estáveis e independentes do saldo',()=>fixture(async(db,f)=>{
+ await db.transaction(async tx=>{
+  await tx.query("WITH RECURSIVE seq(i) AS (SELECT 1 UNION ALL SELECT i+1 FROM seq WHERE i<125) INSERT INTO local_cash_movements(id,company_id,session_id,actor_id,amount_cents,reason,operation_id,created_at) SELECT 'extra-'||printf('%03d',i),?,?,?,1,'SUPPLY','extra-op-'||i,'2029-01-01T00:00:00Z' FROM seq",[f.company,f.sessions[100],f.owner.id]);
+ });
+ const pages=await Promise.all([0,1,2,900].map(page=>getLocalActiveCash(db,f.owner.id,f.company,page)));
+ expect(pages.map(p=>p?.movementPage)).toEqual([0,1,2,2]);
+ expect(pages.map(p=>p?.movements.length)).toEqual([50,50,26,26]);
+ for(const page of pages) expect(page).toMatchObject({movementPageSize:50,movementTotal:126,balance_cents:10126n});
+ const ids=pages.slice(0,3).flatMap(p=>p!.movements.map(m=>m.id));
+ expect(new Set(ids).size).toBe(126);
+ expect(pages[0]?.movements.at(-1)?.id).toBe('extra-125');
+ expect(pages[1]?.movements.at(-1)?.id).toBe('extra-075');
+ expect((await getLocalActiveCash(db,f.owner.id,f.company))?.movementPage).toBe(0);
+ for(const input of [-1,1.5,'0',Infinity]) await expect(getLocalActiveCash(db,f.owner.id,f.company,input)).rejects.toThrow();
 }));

@@ -11,7 +11,7 @@ async function configure(page: Page) {
       values: {
         salesHistory: { rows: [{ id: 'sale1', created_at: '2026-10-18T12:00:00.000Z', customer_name: null, total_cents: 100n, method: 'PIX', change_cents: 0n, status: 'CONFIRMED', cancellation_reason: null }], total: 1, page: 0, pageSize: 50 },
         cashAvailability: { open: true, canSell: true, operatorName: 'Teste', openedAt: '2026-10-18T12:00:00Z', balanceCents: 100n },
-        activeCash: { id:'cash1',can_operate:true,actor_name:'Teste',closed:0n,balance_cents:100n,movements:[],closure:null },
+        activeCash: { id:'cash1',can_operate:true,actor_name:'Teste',closed:0n,balance_cents:100n,movementPage:0,movementPageSize:50,movementTotal:0,movements:[],closure:null },
         cashHistory: {rows:[{ id: 'cash1', can_operate: true, actor_name: 'Teste', closed: 0n, balance_cents: 100n, movements: [], closure: null, created_at:'2026-10-18T12:00:00Z' }],total:1,page:0,pageSize:50},
         payablesPage: {rows:finance.payables,total:1,totalCents:100n,page:0,pageSize:50},
         financeTotals:finance,
@@ -253,7 +253,7 @@ test('PDV falha fechado ao consultar caixa e orienta caixa de outro operador sem
  await expect(page.getByRole('button',{name:'Concluir venda',exact:true})).toBeDisabled();
  await page.evaluate(()=>(window as any).nexoTest.pending[0].reject(new Error("Error invoking remote method 'nexo:cash-availability': Error: Falha de leitura")));
  const guidance=page.locator('.nexo-cash-notice');await expect(guidance).toContainText('Falha de leitura');await expect(guidance).not.toContainText('invoking');
- await page.evaluate(()=>{const control=(window as any).nexoTest;control.deferred=[];control.values.cashAvailability={open:true,canSell:false,operatorName:'Outro operador',balanceCents:100n,openedAt:'2026-10-18T12:00:00Z'};control.values.activeCash={id:'cash1',closed:0n,can_operate:false,actor_name:'Outro operador',balance_cents:100n,movements:[],closure:null};});
+ await page.evaluate(()=>{const control=(window as any).nexoTest;control.deferred=[];control.values.cashAvailability={open:true,canSell:false,operatorName:'Outro operador',balanceCents:100n,openedAt:'2026-10-18T12:00:00Z'};control.values.activeCash={id:'cash1',closed:0n,can_operate:false,actor_name:'Outro operador',balance_cents:100n,movementPage:0,movementPageSize:50,movementTotal:0,movements:[],closure:null};});
  await guidance.getByRole('button',{name:'Tentar novamente',exact:true}).click();await expect(guidance).toContainText('Caixa em uso por outro operador');await expect(guidance).toContainText('Outro operador');await expect(page.getByRole('button',{name:'Concluir venda',exact:true})).toBeDisabled();
  await page.getByRole('button',{name:'Ir ao caixa',exact:true}).click();await expect(page.getByRole('button',{name:'Fechar caixa',exact:true})).toHaveCount(0);await expect(page.getByText(/Somente esse operador pode/)).toBeVisible();
 });

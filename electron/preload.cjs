@@ -65,7 +65,7 @@ contextBridge.exposeInMainWorld('nexoLocal', Object.freeze({
   purchaseDetails: (company,id) => invoke('nexo:purchase-details',company,id),
   purchaseHistory: (company,input) => invoke('nexo:purchase-history',company,input),
   cashHistory: (company,input) => invoke('nexo:cash-history',company,input),
-  activeCash: company => invoke('nexo:active-cash',company),
+  activeCash: (company,page) => invoke('nexo:active-cash',company,page),
   cashAvailability: company => invoke('nexo:cash-availability', company),
   cash: companyId => invoke('nexo:cash', companyId),
   openCash: (companyId, key, input) => invoke('nexo:open-cash', companyId, key, input),

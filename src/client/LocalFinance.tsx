@@ -8,14 +8,14 @@ import {errorMessage,money,shortDate} from './local-format';
 export type {PayableRow} from '../shared/financial-accounts';
 import type {PayableRow} from '../shared/financial-accounts';
 export type FinanceSummary={receivedCents:bigint;reversedReceiptCents:bigint;netReceivedCents:bigint;totalIncomeCents:bigint;financialBalanceCents:bigint;revenueCents:bigint;reversedCents:bigint;netRevenueCents:bigint;paidExpenseCents:bigint;payables:PayableRow[]};
-export function LocalFinance({company,active=true,refreshToken,onSaved}:{company:string;active?:boolean;refreshToken:number;onSaved():void}) {
+export function LocalFinance({company,active=true,refreshToken,onSaved,attention}:{ company:string;active?:boolean;refreshToken:number;onSaved():void;attention?:{period:'due'|'overdue'}}) {
  const bridge=window.nexoLocal!,[busy,setBusy]=useState(false),[message,setMessage]=useState('');
  const guardPending=useGuardPending();
  const pendingMessage=busy ? (guardPending ? 'Aguardando autorização…' : 'Registrando operação…') : '';
  const [operation,setOperation]=useState<{account:PayableRow;kind:'pay'|'reverse';key:string}>();const formRef=useRef<HTMLFormElement>(null);
  const triggerRef=useRef<HTMLButtonElement>(null),summaryRef=useRef<HTMLElement>(null);
  useEffect(()=>{if(active&&operation){formRef.current?.querySelector<HTMLElement>('select,input')?.focus();formRef.current?.scrollIntoView({block:'center'});}},[active,operation?.key]);
- const {filter,changeFilter,list,today,loading,queryError,requests}=useLocalAccountPage(company,active,refreshToken,(input,interactive)=>bridge.payablesPage(company,input,interactive));
+ const {filter,changeFilter,list,today,loading,queryError,requests}=useLocalAccountPage(company,active,refreshToken,(input,interactive)=>bridge.payablesPage(company,input,interactive),attention);
  async function save(event:FormEvent<HTMLFormElement>){
   event.preventDefault();if(!operation)return;const form=new FormData(event.currentTarget),task=requests.beginMutation();if(!task)return;setBusy(true);setMessage('');
   try{
